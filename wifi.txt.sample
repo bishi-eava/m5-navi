@@ -1,0 +1,9 @@
+# WiFi Configuration File
+# Line 1: SSID (max 32 characters)
+# Line 2: Password (max 64 characters)
+#
+# Copy this file to your SD card as "wifi.txt" and edit the values below.
+# Lines starting with # are treated as comments and will be ignored.
+
+YourWiFiSSID
+YourWiFiPassword

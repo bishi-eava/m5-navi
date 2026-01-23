@@ -1,0 +1,88 @@
+#include "MarkerRenderer.h"
+#include "TileCoordinate.h"
+#include "gps_receiver.h"
+
+// Marker colors
+const uint16_t MarkerRenderer::OUTER_CIRCLE_COLOR = 0xFFFF;    // White
+const uint16_t MarkerRenderer::GOOD_ACCURACY_COLOR = 0x001F;   // Blue
+const uint16_t MarkerRenderer::POOR_ACCURACY_COLOR = 0xF800;   // Red
+
+// Marker sizes
+const int MarkerRenderer::OUTER_RADIUS = 12;
+const int MarkerRenderer::INNER_RADIUS = 8;
+
+// HDOP thresholds
+const float MarkerRenderer::HDOP_GOOD_THRESHOLD = 3.0f;
+
+MarkerRenderer::MarkerRenderer(M5GFX &disp, const TileImage::Viewport &vp, const TileImage::ImageSource &imgSrc)
+    : display(disp), viewport(vp), imageSource(imgSrc)
+{
+}
+
+void MarkerRenderer::drawGpsMarker()
+{
+    // GPS信号の確認
+    if (!gpsHasFix())
+        return;
+
+    // GPS データの鮮度をチェック
+    uint32_t age = gpsGetAge();
+    if (age > 10000)  // 10 seconds timeout
+        return;
+
+    double lat = gpsGetLatitude();
+    double lon = gpsGetLongitude();
+
+    // 緯度経度からタイル座標に変換
+    double tile_x, tile_y;
+    TileCoordinate::latLonToTile(&tile_x, &tile_y, lat, lon, viewport.level);
+
+    // Optimization: Check if marker GPS position has changed (based on tile coordinates)
+    // This prevents redrawing when map is stationary but GPS position is unchanged
+    float hdop = gpsGetHdop();
+    uint16_t inner_color = (hdop < HDOP_GOOD_THRESHOLD) ? GOOD_ACCURACY_COLOR : POOR_ACCURACY_COLOR;
+
+    if (tile_x == lastTileX &&
+        tile_y == lastTileY &&
+        inner_color == lastMarkerColor &&
+        lastMarkerVisible)
+    {
+        return;  // GPS position and color unchanged, skip drawing
+    }
+
+    // Update cache before drawing (to track GPS position change)
+    lastTileX = tile_x;
+    lastTileY = tile_y;
+    lastMarkerColor = inner_color;
+    lastMarkerVisible = true;
+
+    // タイル座標をイメージピクセル座標に変換（1タイル = 256ピクセル）
+    double image_x = tile_x * 256;
+    double image_y = tile_y * 256;
+
+    // 現在のビューポート中心のイメージピクセル座標を計算
+    uint32_t max_image = 256 << viewport.level;
+    double viewport_center_x = viewport.x * max_image;
+    double viewport_center_y = viewport.y * max_image;
+
+    // スクリーン座標に変換
+    int screen_x = (int)(image_x - viewport_center_x) + display.width() / 2;
+    int screen_y = (int)(image_y - viewport_center_y) + (display.height() - 8) / 2;
+
+    // 画面外判定（マージンあり）
+    int margin = OUTER_RADIUS + 5;
+    if (screen_x < -margin || screen_x > display.width() + margin ||
+        screen_y < -margin || screen_y > display.height() - 8 + margin)
+    {
+        // マーカーが画面外なので描画しない
+        lastMarkerVisible = false;
+        return;
+    }
+
+    // Draw marker
+    // Outer circle (white)
+    display.fillCircle(screen_x, screen_y, OUTER_RADIUS, OUTER_CIRCLE_COLOR);
+
+    // Inner circle (HDOP-based color)
+    display.fillCircle(screen_x, screen_y, INNER_RADIUS, inner_color);
+}
