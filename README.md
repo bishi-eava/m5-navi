@@ -136,6 +136,7 @@ m5-navi/
 - [M5Stack 公式サイト](https://m5stack.com/)
 - [国土地理院 地図タイル](https://maps.gsi.go.jp/development/ichiran.html)
 - [PlatformIO ドキュメント](https://docs.platformio.org/)
+- [スイッチサイエンス 地理院タイルをM5Stack Core2に表示する方法](https://mag.switch-science.com/2021/09/01/m5stack-core2-maptile/)
 
 ## 技術詳細
 
