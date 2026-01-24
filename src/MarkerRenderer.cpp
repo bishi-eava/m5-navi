@@ -71,14 +71,17 @@ void MarkerRenderer::drawGpsMarker(bool gpsTrackingEnabled)
     double viewport_center_x = viewport.x * max_image;
     double viewport_center_y = viewport.y * max_image;
 
-    // スクリーン座標に変換
-    int screen_x = (int)(image_x - viewport_center_x) + display.width() / 2;
-    int screen_y = (int)(image_y - viewport_center_y) + (display.height() - 8) / 2;
+    // フレーム情報を取得（地図描画領域と一致させる）
+    const TileImage::Rect& frame = mapViewController.getFrame();
+
+    // スクリーン座標に変換（フレームサイズを基準に計算）
+    int screen_x = (int)(image_x - viewport_center_x) + frame.w / 2;
+    int screen_y = (int)(image_y - viewport_center_y) + frame.h / 2;
 
     // 画面外判定（マージンあり）
     int margin = OUTER_RADIUS + 5;
-    if (screen_x < -margin || screen_x > display.width() + margin ||
-        screen_y < -margin || screen_y > display.height() - 8 + margin)
+    if (screen_x < -margin || screen_x > (int)frame.w + margin ||
+        screen_y < -margin || screen_y > (int)frame.h + margin)
     {
         // マーカーが画面外なので描画しない
         return;

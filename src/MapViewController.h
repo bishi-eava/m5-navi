@@ -44,6 +44,9 @@ public:
     // 描画フレームの設定
     void setFrame(TileImage::Rect frame) { viewer.setFrame(frame); }
 
+    // 描画フレームの取得
+    const TileImage::Rect& getFrame() const { return viewer.frame; }
+
     // 描画カウンタを取得
     uint32_t getDrawCount() const { return drawCount; }
 
