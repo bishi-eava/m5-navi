@@ -203,21 +203,35 @@ void loop()
     // WiFi再接続チェック（10秒ごと）
     static uint32_t lastWifiCheckMs = 0;
     const uint32_t WIFI_CHECK_INTERVAL = 10000;  // 10秒ごと
+    static bool wifiReconnecting = false;
+    static uint32_t wifiReconnectStartMs = 0;
+    const uint32_t WIFI_RECONNECT_TIMEOUT = 2000;  // 2秒タイムアウト
 
     if (now - lastWifiCheckMs >= WIFI_CHECK_INTERVAL)
     {
         lastWifiCheckMs = now;
 
-        if (WiFi.status() != WL_CONNECTED && wifiConfig.isValid)
+        if (WiFi.status() != WL_CONNECTED && wifiConfig.isValid && !wifiReconnecting)
         {
+            // WiFi再接続を開始（非ブロッキング）
             WiFi.begin(wifiConfig.ssid, wifiConfig.password);
+            wifiReconnecting = true;
+            wifiReconnectStartMs = now;
+        }
+    }
 
-            // 非ブロッキングで2秒待機
-            uint32_t startTime = millis();
-            while (WiFi.status() != WL_CONNECTED && (millis() - startTime < 2000))
-            {
-                delay(100);
-            }
+    // WiFi再接続の状態確認（再接続中のみ）
+    if (wifiReconnecting)
+    {
+        if (WiFi.status() == WL_CONNECTED)
+        {
+            // 接続成功
+            wifiReconnecting = false;
+        }
+        else if (now - wifiReconnectStartMs >= WIFI_RECONNECT_TIMEOUT)
+        {
+            // タイムアウト
+            wifiReconnecting = false;
         }
     }
 
@@ -301,14 +315,15 @@ void loop()
         }
     }
 
-    // Optimization 3: Adaptive frame rate control
+    // Optimization 3: Adaptive frame rate control (non-blocking)
     // 15 FPS (67ms) during download, 30 FPS (33ms) otherwise
-    static uint32_t last_draw_time = 0;
+    static uint32_t last_frame_time = 0;
     uint32_t target_frame_ms = mapViewController->isDownloading() ? 67 : 33;
-    uint32_t elapsed = millis() - last_draw_time;
-    if (elapsed < target_frame_ms)
+
+    if (now - last_frame_time < target_frame_ms)
     {
-        delay(target_frame_ms - elapsed);
+        return;  // 次のフレームまで待機（描画スキップ）
     }
-    last_draw_time = millis();
+
+    last_frame_time = now;
 }
