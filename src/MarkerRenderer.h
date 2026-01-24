@@ -8,15 +8,16 @@
 class MarkerRenderer
 {
 public:
-    MarkerRenderer(M5GFX &display, const TileImage::Viewport &viewport, const TileImage::ImageSource &imageSource);
+    MarkerRenderer(M5GFX &display, const TileImage::Viewport &viewport, const TileImage::ImageSource &imageSource, class MapViewController &mapViewController);
 
     // GPS現在位置マーカーを描画
-    void drawGpsMarker();
+    void drawGpsMarker(bool gpsTrackingEnabled);
 
 private:
     M5GFX &display;
     const TileImage::Viewport &viewport;
     const TileImage::ImageSource &imageSource;
+    class MapViewController &mapViewController;
 
     // Marker rendering constants
     static const uint16_t OUTER_CIRCLE_COLOR;
@@ -28,11 +29,11 @@ private:
     // HDOP thresholds
     static const float HDOP_GOOD_THRESHOLD;
 
-    // Marker position caching for optimization (cache based on GPS tile coordinates, not screen coordinates)
-    double lastTileX = -9999.0;
-    double lastTileY = -9999.0;
-    bool lastMarkerVisible = false;
+    // Marker redraw caching (cache based on map redraw state, not GPS position)
+    uint32_t lastMapDrawCount = 0;
     uint16_t lastMarkerColor = 0x0000;
+    bool lastGpsTrackingEnabled = false;
+    bool lastGpsHasFix = false;
 };
 
 #endif

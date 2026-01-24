@@ -44,6 +44,9 @@ public:
     // 描画フレームの設定
     void setFrame(TileImage::Rect frame) { viewer.setFrame(frame); }
 
+    // 描画カウンタを取得
+    uint32_t getDrawCount() const { return drawCount; }
+
     // 初期化（デフォルト位置とズームレベルを設定）
     void initializeDefaultLocation(double defaultX, double defaultY, int defaultZ);
 
@@ -57,6 +60,7 @@ private:
     M5TileImageViewer viewer;
 
     uint32_t lastGpsUpdateMs;
+    uint32_t drawCount = 0;
 
     // GPS tracking constants
     static const uint32_t GPS_UPDATE_INTERVAL;   // 5 seconds

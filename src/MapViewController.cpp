@@ -63,6 +63,7 @@ void MapViewController::moveToGpsLocation()
 
 void MapViewController::draw(bool moving)
 {
+    drawCount++;
     viewer.draw(moving);
 }
 

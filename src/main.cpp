@@ -112,7 +112,7 @@ void setup()
     // Create controllers
     uiController = new UIController(display);
     mapViewController = new MapViewController(display, gsiImage, ca_cert_gsi);
-    markerRenderer = new MarkerRenderer(display, mapViewController->getViewport(), gsiImage);
+    markerRenderer = new MarkerRenderer(display, mapViewController->getViewport(), gsiImage, *mapViewController);
 
     // Calculate default location tile coordinates
     TileCoordinate::latLonToTile(&default_tile_x, &default_tile_y, DEFAULT_LAT, DEFAULT_LON, DEFAULT_ZOOM);
@@ -297,7 +297,7 @@ void loop()
         {
             // Full render: map + markers
             mapViewController->draw(false);
-            markerRenderer->drawGpsMarker();
+            markerRenderer->drawGpsMarker(gpsTrackingEnabled);
         }
     }
 

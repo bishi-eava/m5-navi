@@ -1,6 +1,7 @@
 #include "MarkerRenderer.h"
 #include "TileCoordinate.h"
 #include "gps_receiver.h"
+#include "MapViewController.h"
 
 // Marker colors
 const uint16_t MarkerRenderer::OUTER_CIRCLE_COLOR = 0xFFFF;    // White
@@ -14,13 +15,17 @@ const int MarkerRenderer::INNER_RADIUS = 8;
 // HDOP thresholds
 const float MarkerRenderer::HDOP_GOOD_THRESHOLD = 3.0f;
 
-MarkerRenderer::MarkerRenderer(M5GFX &disp, const TileImage::Viewport &vp, const TileImage::ImageSource &imgSrc)
-    : display(disp), viewport(vp), imageSource(imgSrc)
+MarkerRenderer::MarkerRenderer(M5GFX &disp, const TileImage::Viewport &vp, const TileImage::ImageSource &imgSrc, class MapViewController &mapViewCtrl)
+    : display(disp), viewport(vp), imageSource(imgSrc), mapViewController(mapViewCtrl)
 {
 }
 
-void MarkerRenderer::drawGpsMarker()
+void MarkerRenderer::drawGpsMarker(bool gpsTrackingEnabled)
 {
+    // GPS:OFF状態では描画しない
+    if (!gpsTrackingEnabled)
+        return;
+
     // GPS信号の確認
     if (!gpsHasFix())
         return;
@@ -37,24 +42,25 @@ void MarkerRenderer::drawGpsMarker()
     double tile_x, tile_y;
     TileCoordinate::latLonToTile(&tile_x, &tile_y, lat, lon, viewport.level);
 
-    // Optimization: Check if marker GPS position has changed (based on tile coordinates)
-    // This prevents redrawing when map is stationary but GPS position is unchanged
+    // キャッシュ判定：地図再描画、HDOP色、GPS ON/OFF、GPS Fix状態が変わったら再描画
     float hdop = gpsGetHdop();
     uint16_t inner_color = (hdop < HDOP_GOOD_THRESHOLD) ? GOOD_ACCURACY_COLOR : POOR_ACCURACY_COLOR;
+    uint32_t currentMapDrawCount = mapViewController.getDrawCount();
+    bool currentGpsHasFix = true;  // この時点では GPS Fix がある（上記の判定で確認済み）
 
-    if (tile_x == lastTileX &&
-        tile_y == lastTileY &&
+    if (currentMapDrawCount == lastMapDrawCount &&
         inner_color == lastMarkerColor &&
-        lastMarkerVisible)
+        gpsTrackingEnabled == lastGpsTrackingEnabled &&
+        currentGpsHasFix == lastGpsHasFix)
     {
-        return;  // GPS position and color unchanged, skip drawing
+        return;  // すべての条件が変わっていないのでスキップ
     }
 
-    // Update cache before drawing (to track GPS position change)
-    lastTileX = tile_x;
-    lastTileY = tile_y;
+    // キャッシュ更新
+    lastMapDrawCount = currentMapDrawCount;
     lastMarkerColor = inner_color;
-    lastMarkerVisible = true;
+    lastGpsTrackingEnabled = gpsTrackingEnabled;
+    lastGpsHasFix = currentGpsHasFix;
 
     // タイル座標をイメージピクセル座標に変換（1タイル = 256ピクセル）
     double image_x = tile_x * 256;
@@ -75,7 +81,6 @@ void MarkerRenderer::drawGpsMarker()
         screen_y < -margin || screen_y > display.height() - 8 + margin)
     {
         // マーカーが画面外なので描画しない
-        lastMarkerVisible = false;
         return;
     }
 
