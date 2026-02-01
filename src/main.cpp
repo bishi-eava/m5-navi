@@ -12,6 +12,7 @@
 #include "wifi_config.h"  // WiFi Settings from SD card
 #include "certificates.h"  // SSL/TLS Certificates
 #include "gps_receiver.h"  // GPS Module
+#include "location_reporter.h"  // o-bus Location Reporter
 
 // Display and image source setup
 M5GFX display;
@@ -24,6 +25,9 @@ MarkerRenderer *markerRenderer = nullptr;
 
 // WiFi configuration from SD card
 WiFiConfig wifiConfig = {0};
+
+// o-bus location reporter URL (loaded from SD card)
+String reporterBaseUrl = "";
 
 // Default location (Tokyo)
 const double DEFAULT_LAT = 35.689440;
@@ -70,6 +74,9 @@ void setup()
 
     // Load WiFi config from SD card
     wifiConfig = loadWiFiConfig("/wifi.txt");
+
+    // Load o-bus reporter config from SD card
+    reporterBaseUrl = loadReporterConfig("/obus.txt");
 
     if (wifiConfig.isValid)
     {
@@ -181,6 +188,17 @@ void loop()
     }
 
     lastGpsTrackingEnabled = gpsTrackingEnabled;
+
+    // o-bus 位置情報送信（5秒ごと、GPS Fix + WiFi接続時）
+    static uint32_t lastReportMs = 0;
+    const uint32_t REPORT_INTERVAL = 5000;
+
+    if (reporterBaseUrl.length() > 0 && now - lastReportMs >= REPORT_INTERVAL) {
+        if (WiFi.isConnected() && gpsHasFix() && gpsGetAge() < 10000) {
+            reportLocation(reporterBaseUrl, gpsGetLatitude(), gpsGetLongitude());
+            lastReportMs = now;
+        }
+    }
 
     // GPS状態の定期チェック（1秒ごと）
     if (now - lastGpsStatusCheckMs >= GPS_STATUS_CHECK_INTERVAL)

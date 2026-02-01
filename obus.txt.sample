@@ -1,0 +1,6 @@
+# o-bus Location Reporter Configuration
+# SDカードに /obus.txt として配置してください
+# 非コメント行の1行目を store.php の URL として使用します
+# このファイルがなければ位置送信機能は無効になります
+
+http://your-server/o-bus/store.php
